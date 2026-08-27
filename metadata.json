@@ -1,0 +1,6 @@
+{
+  "name": "Nexora Splash Screen",
+  "description": "Vibrant beauty-tech experience for Nexora featuring an ambient WebGL splash screen and the Nexora Welcome marketplace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
