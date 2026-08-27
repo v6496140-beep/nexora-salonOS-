@@ -1,15 +1,26 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Mail, Lock, User, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { X, Mail, Lock, User, ArrowRight, CheckCircle2, Sparkles, Store } from "lucide-react";
 
 interface AuthModalProps {
   isOpen: boolean;
   initialMode?: "login" | "signup";
+  initialRole?: "customer" | "owner";
   onClose: () => void;
+  onForgotPasswordClick?: () => void;
+  onSuccess?: (role: "customer" | "owner") => void;
 }
 
-export default function AuthModal({ isOpen, initialMode = "login", onClose }: AuthModalProps) {
+export default function AuthModal({
+  isOpen,
+  initialMode = "login",
+  initialRole = "owner",
+  onClose,
+  onForgotPasswordClick,
+  onSuccess,
+}: AuthModalProps) {
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
+  const [role, setRole] = useState<"customer" | "owner">(initialRole);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -18,8 +29,9 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
   // Sync mode with initialMode when opened
   React.useEffect(() => {
     setMode(initialMode);
+    setRole(initialRole);
     setSubmitted(false);
-  }, [initialMode, isOpen]);
+  }, [initialMode, initialRole, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +39,8 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
     setTimeout(() => {
       setSubmitted(false);
       onClose();
-    }, 1800);
+      onSuccess?.(role);
+    }, 1200);
   };
 
   return (
@@ -65,21 +78,21 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
               </div>
               <button
                 onClick={onClose}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Mode Switcher Tabs */}
-            <div className="grid grid-cols-2 p-1 bg-white/5 border border-white/10 rounded-xl mb-5 relative z-10">
+            <div className="grid grid-cols-2 p-1 bg-white/5 border border-white/10 rounded-xl mb-4 relative z-10">
               <button
                 type="button"
                 onClick={() => {
                   setMode("login");
                   setSubmitted(false);
                 }}
-                className={`py-2 text-xs font-semibold rounded-lg transition-all ${
+                className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   mode === "login"
                     ? "bg-white text-on-surface shadow-md"
                     : "text-white/60 hover:text-white"
@@ -93,7 +106,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
                   setMode("signup");
                   setSubmitted(false);
                 }}
-                className={`py-2 text-xs font-semibold rounded-lg transition-all ${
+                className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   mode === "signup"
                     ? "btn-gradient text-white shadow-md shadow-pink-900/40"
                     : "text-white/60 hover:text-white"
@@ -102,6 +115,26 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
                 Create Account
               </button>
             </div>
+
+            {/* If Sign Up, display selected account role indicator */}
+            {mode === "signup" && (
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 mb-4 text-xs">
+                <span className="text-white/60">Joining as:</span>
+                <div className="flex items-center gap-1.5 font-semibold text-pink-300">
+                  {role === "owner" ? (
+                    <>
+                      <Store className="w-3.5 h-3.5 text-pink-vibrant" />
+                      <span>Salon Owner</span>
+                    </>
+                  ) : (
+                    <>
+                      <User className="w-3.5 h-3.5 text-pink-vibrant" />
+                      <span>Customer</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
 
             {submitted ? (
               <motion.div
@@ -118,7 +151,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
                 <p className="text-xs text-white/70 max-w-[220px]">
                   {mode === "login"
                     ? "Redirecting you to the salon marketplace..."
-                    : "Your beauty journey begins. Exploring personalized recommendations..."}
+                    : `Setting up your ${role === "owner" ? "salon management portal" : "beauty discovery profile"}...`}
                 </p>
               </motion.div>
             ) : (
@@ -186,7 +219,14 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
                       />
                       <span>Remember me</span>
                     </label>
-                    <button type="button" className="hover:text-pink-vibrant transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onForgotPasswordClick?.();
+                      }}
+                      className="hover:text-pink-vibrant transition-colors cursor-pointer"
+                    >
                       Forgot password?
                     </button>
                   </div>
@@ -217,7 +257,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
                       setSubmitted(true);
                       setTimeout(() => onClose(), 1500);
                     }}
-                    className="py-2.5 px-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-medium text-white/80 transition-colors flex items-center justify-center gap-2"
+                    className="py-2.5 px-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-medium text-white/80 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                       <path
@@ -245,7 +285,7 @@ export default function AuthModal({ isOpen, initialMode = "login", onClose }: Au
                       setSubmitted(true);
                       setTimeout(() => onClose(), 1500);
                     }}
-                    className="py-2.5 px-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-medium text-white/80 transition-colors flex items-center justify-center gap-2"
+                    className="py-2.5 px-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-medium text-white/80 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.92-2.85-.9.04-1.98.6-2.61 1.34-.55.63-1.03 1.65-.9 2.66.99.08 2.01-.48 2.59-1.15z" />

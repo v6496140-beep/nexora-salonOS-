@@ -1,16 +1,21 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import WebGLBackground from "./WebGLBackground";
-import { playPremiumChime } from "../lib/audio";
 import { useRipples, RippleOverlay } from "./Ripple";
-import { ArrowRight } from "lucide-react";
+import { Sparkles, ArrowRight } from "lucide-react";
 
 interface SplashScreenProps {
   onContinue?: () => void;
+  autoTransition?: boolean;
 }
 
-export default function SplashScreen({ onContinue }: SplashScreenProps) {
+export default function SplashScreen({
+  onContinue,
+  autoTransition = true,
+}: SplashScreenProps) {
   const { ripples, addRipple, removeRipple } = useRipples();
+  const [progress, setProgress] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
 
   // Parallax Cursor Tracking
   const mouseX = useMotionValue(390 / 2);
@@ -35,6 +40,37 @@ export default function SplashScreen({ onContinue }: SplashScreenProps) {
     mouseY.set(e.clientY - rect.top);
   };
 
+  // Progress Bar Filling Logic
+  useEffect(() => {
+    const duration = 2400; // 2.4 seconds for smooth loading experience
+    const interval = 20; // 20ms step
+    const step = (100 / (duration / interval));
+
+    const timer = setInterval(() => {
+      setProgress((prev) => {
+        const next = prev + step + (Math.random() * 0.4);
+        if (next >= 100) {
+          clearInterval(timer);
+          setIsComplete(true);
+          return 100;
+        }
+        return next;
+      });
+    }, interval);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Auto transition when progress reaches 100%
+  useEffect(() => {
+    if (isComplete && autoTransition && onContinue) {
+      const timeout = setTimeout(() => {
+        onContinue();
+      }, 450); // slight breathing room to see 100% before transition
+      return () => clearTimeout(timeout);
+    }
+  }, [isComplete, autoTransition, onContinue]);
+
   // Stagger Animation Variants
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -42,7 +78,7 @@ export default function SplashScreen({ onContinue }: SplashScreenProps) {
       opacity: 1,
       transition: {
         staggerChildren: 0.15,
-        delayChildren: 0.6,
+        delayChildren: 0.4,
       },
     },
   };
@@ -93,9 +129,6 @@ export default function SplashScreen({ onContinue }: SplashScreenProps) {
             animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
             style={{ x: parallaxX, y: parallaxY }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            onAnimationComplete={() => {
-              playPremiumChime();
-            }}
             className="relative w-[180px] h-[180px] flex items-center justify-center mb-stack-md overflow-hidden rounded-full"
           >
             {/* Tech Ring Accents */}
@@ -136,34 +169,52 @@ export default function SplashScreen({ onContinue }: SplashScreenProps) {
         </motion.div>
       </div>
 
-      {/* Enter Welcome Screen Button Prompt */}
-      {onContinue && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 2.2, duration: 0.8 }}
-          className="absolute bottom-6 left-0 w-full px-6 z-30 flex justify-center pointer-events-auto"
-        >
+      {/* Floating Status & Progress Pill */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6, duration: 0.6 }}
+        className="absolute bottom-9 left-0 w-full px-8 z-30 flex flex-col items-center gap-2 pointer-events-auto"
+      >
+        <div className="flex items-center justify-between w-full max-w-[220px] text-[11px] text-pink-200/80 font-medium tracking-wider uppercase">
+          <span className="flex items-center gap-1.5">
+            <Sparkles className="w-3 h-3 text-pink-vibrant animate-pulse" />
+            <span>{isComplete ? "Ready" : "Loading"}</span>
+          </span>
+          <span className="tabular-nums font-semibold text-white/90">
+            {Math.round(progress)}%
+          </span>
+        </div>
+
+        {/* Mini progress track container */}
+        <div className="w-full max-w-[220px] h-[4px] bg-white/10 rounded-full overflow-hidden backdrop-blur-sm p-[1px]">
+          <motion.div
+            className="h-full bg-gradient-to-r from-primary via-pink-vibrant to-[#ff7ebd] rounded-full shadow-[0_0_12px_rgba(230,0,126,0.9)]"
+            style={{ width: `${progress}%` }}
+            transition={{ ease: "easeOut" }}
+          />
+        </div>
+
+        {/* Skip / Fast Forward Button */}
+        {onContinue && (
           <button
             onClick={(e) => {
               e.stopPropagation();
               onContinue();
             }}
-            className="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md text-white text-xs font-semibold tracking-wider uppercase transition-all active:scale-95 shadow-lg shadow-pink-900/30"
+            className="mt-1 flex items-center gap-1 text-[11px] text-white/60 hover:text-white transition-colors cursor-pointer"
           >
-            <span>Enter Salon Experience</span>
-            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1 text-pink-vibrant" />
+            <span>Skip</span>
+            <ArrowRight className="w-3 h-3" />
           </button>
-        </motion.div>
-      )}
+        )}
+      </motion.div>
 
-      {/* Sleek Bottom Loader */}
+      {/* Bottom Full-Width Glowing Edge Loader */}
       <div className="absolute bottom-0 left-0 w-full h-[3px] bg-[rgba(255,255,255,0.05)] overflow-hidden z-20">
-        <motion.div
-          initial={{ x: "-100%" }}
-          animate={{ x: "0%" }}
-          transition={{ duration: 2.2, ease: [0.65, 0, 0.35, 1] }}
-          className="h-full w-full bg-gradient-to-r from-primary to-pink-vibrant shadow-[0_0_10px_rgba(230,0,126,0.8)]"
+        <div
+          style={{ width: `${progress}%` }}
+          className="h-full bg-gradient-to-r from-primary via-pink-vibrant to-white shadow-[0_0_12px_rgba(230,0,126,0.9)] transition-all duration-75"
         />
       </div>
     </motion.div>
